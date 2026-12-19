@@ -1,0 +1,28 @@
+# Charon server layout. Copy to config/charon.toml (git-ignored) and fill in.
+# Right-click a channel in Discord -> Copy Channel ID (Developer Mode on).
+# Every value is optional until the phase that uses it.
+
+[channels]
+# Where answers, meeting summaries and the weekly digest are posted (never indexed)
+# output = 0
+# PR notification cards (Phase 7)
+# pr_feed = 0
+# Messages here are treated as decisions (Phase 6)
+# decisions = 0
+# Job failures and admin alerts
+# alerts = 0
+# Channels Charon reads and makes searchable (Phase 2)
+indexed = []
+
+# Names said in meetings -> Discord member ID, for action-item owners (Phase 5)
+[aliases]
+# "Rahul" = 0
+
+# GitHub repos in GITHUB_ORG (Phase 3). Forks and archived repos are skipped
+# unless listed in `include`.
+[github]
+skip = []
+include = []
+index_code = true          # source files; READMEs, docs and config are always indexed
+max_files_per_repo = 300
+max_file_kb = 100

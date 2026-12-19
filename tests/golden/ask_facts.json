@@ -1,0 +1,22 @@
+{
+  "author": {
+    "name": "Charon · Answer"
+  },
+  "color": 8154354,
+  "description": "2 open pull requests in gitpilot.",
+  "fields": [
+    {
+      "inline": false,
+      "name": "​",
+      "value": "• [#14 Add webhook](https://github.com/v/gitpilot/pull/14) · <t:1797676200:R>\n• [#12 Fix (rate) limit](https://github.com/v/gitpilot/pull/12) · <t:1797676200:R>"
+    }
+  ],
+  "flags": 0,
+  "footer": {
+    "text": "From GitHub data · asked by V · list open PRs in gitpilot"
+  },
+  "timestamp": "2026-12-19T10:30:00+00:00",
+  "title": "Open pull requests in gitpilot",
+  "type": "rich",
+  "url": "https://github.com/v/gitpilot"
+}

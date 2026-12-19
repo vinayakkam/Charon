@@ -1,0 +1,11 @@
+{
+  "author": {
+    "name": "Charon · Privacy"
+  },
+  "color": 13801762,
+  "description": "Charon will delete 37 indexed messages of yours and stop reading new ones.\nYou can opt back in with `/optin`, but deleted history isn't restored.",
+  "flags": 0,
+  "timestamp": "2026-12-19T10:30:00+00:00",
+  "title": "Opt out of indexing?",
+  "type": "rich"
+}

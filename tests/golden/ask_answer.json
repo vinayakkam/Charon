@@ -1,0 +1,21 @@
+{
+  "author": {
+    "name": "Charon · Answer"
+  },
+  "color": 8154354,
+  "description": "Reminders are stored in the jobs table and sent one hour before start.",
+  "fields": [
+    {
+      "inline": false,
+      "name": "Sources",
+      "value": "1. PR · [charon PR #57: durable reminders](https://github.com/x/charon/pull/57) · <t:1797676200:D>\n2. Discord · [#decisions · Khushi](https://discord.com/channels/1/2/3)"
+    }
+  ],
+  "flags": 0,
+  "footer": {
+    "text": "2 sources · asked by Likhith"
+  },
+  "timestamp": "2026-12-19T10:30:00+00:00",
+  "title": "How do reminders work?",
+  "type": "rich"
+}

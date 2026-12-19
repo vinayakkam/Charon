@@ -1,0 +1,11 @@
+{
+  "author": {
+    "name": "Charon · Channels"
+  },
+  "color": 13801762,
+  "description": "Charon isn't reading any channel yet.\nAdd one with `/admin channels add`.",
+  "flags": 0,
+  "timestamp": "2026-12-19T10:30:00+00:00",
+  "title": "No channels indexed",
+  "type": "rich"
+}

@@ -1,0 +1,45 @@
+{
+  "author": {
+    "name": "Charon · Status"
+  },
+  "color": 3055683,
+  "fields": [
+    {
+      "inline": true,
+      "name": "Bot",
+      "value": "Uptime 4h 12m\nGateway 42 ms\n2 commands in DevNation"
+    },
+    {
+      "inline": true,
+      "name": "Database",
+      "value": "🟢 3 ms\nRevision 0001"
+    },
+    {
+      "inline": true,
+      "name": "Scheduler",
+      "value": "🟢 Running\n0 jobs"
+    },
+    {
+      "inline": false,
+      "name": "AI",
+      "value": "🟢 Gemini · key set\nChat `gemini-3.8-flash`\nEmbeddings `gemini-embedding-2`\nAnswers via off"
+    },
+    {
+      "inline": false,
+      "name": "GitHub",
+      "value": "Off (needs GEMINI_API_KEY)"
+    },
+    {
+      "inline": false,
+      "name": "Index",
+      "value": "0 sources · 0 chunks"
+    }
+  ],
+  "flags": 0,
+  "footer": {
+    "text": "v0.1.0 · development"
+  },
+  "timestamp": "2026-12-19T10:30:00+00:00",
+  "title": "Operational",
+  "type": "rich"
+}

@@ -1,0 +1,22 @@
+[
+  {"q": "What is gitpilot?", "expect": "answer", "source_contains": "gitpilot"},
+  {"q": "What does TwilightOS do?", "expect": "answer", "source_contains": "TwilightOS"},
+  {"q": "What is DropLink used for?", "expect": "answer", "source_contains": "DropLink"},
+  {"q": "What is Project-Nexus?", "expect": "answer", "source_contains": "Project-Nexus"},
+  {"q": "What does the Quotient project do?", "expect": "answer", "source_contains": "Quotient"},
+  {"q": "How do I run my-discord-bot locally?", "expect": "answer", "source_contains": "my-discord-bot"},
+  {"q": "What dependencies does gitpilot use?", "expect": "answer", "source_contains": "gitpilot"},
+  {"q": "What is AlgoTradingEngine?", "expect": "answer", "source_contains": "AlgoTradingEngine"},
+  {"q": "How many PRs does gitpilot have?", "expect": "facts"},
+  {"q": "List open issues in gitpilot", "expect": "facts"},
+  {"q": "What was the latest merged PR?", "expect": "facts"},
+  {"q": "What is the tech stack of TwilightOS?", "expect": "facts"},
+  {"q": "Who contributed to gitpilot?", "expect": "facts"},
+  {"q": "List all repos", "expect": "facts"},
+  {"q": "What was the last commit in DropLink?", "expect": "facts"},
+  {"q": "What is the weather in Paris today?", "expect": "not_found"},
+  {"q": "Who won the 2022 football world cup?", "expect": "not_found"},
+  {"q": "What is the capital of Australia?", "expect": "not_found"},
+  {"q": "Write me a poem about cats", "expect": "not_found"},
+  {"q": "Explain PR #99999 in gitpilot", "expect": "not_found"}
+]

@@ -1,0 +1,20 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: charon-db
+    environment:
+      POSTGRES_USER: charon
+      POSTGRES_PASSWORD: charon
+      POSTGRES_DB: charon
+    ports:
+      - "5432:5432"
+    volumes:
+      - charon-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U charon -d charon"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  charon-db:
