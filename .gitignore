@@ -23,3 +23,6 @@ build/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Uploads waiting to be processed (deleted after transcription)
+data/

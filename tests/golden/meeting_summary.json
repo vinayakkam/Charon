@@ -1,0 +1,26 @@
+{
+  "author": {
+    "name": "Meeting"
+  },
+  "color": 616922,
+  "description": "Held <t:1797402600:D>\n\n- Hybrid retrieval merged in charon.\n- Website launch moves to 22 Dec.",
+  "fields": [
+    {
+      "inline": false,
+      "name": "Decisions",
+      "value": "- Use Neon for the production DB."
+    },
+    {
+      "inline": false,
+      "name": "Action items (3)",
+      "value": "`#14` Wire the GitHub webhook — <@42>, due <t:1797748200:D>\n`#15` Update the README — Rahul (not matched to a member), due “soon”\n`#16` Book the room — no owner"
+    }
+  ],
+  "flags": 0,
+  "footer": {
+    "text": "Meeting #7 · Uploaded by Khushi · Transcribed by Gemini"
+  },
+  "timestamp": "2026-12-19T10:30:00+00:00",
+  "title": "Sprint sync",
+  "type": "rich"
+}

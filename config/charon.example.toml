@@ -9,6 +9,8 @@
 # pr_feed = 0
 # Messages here are treated as decisions (Phase 6)
 # decisions = 0
+# Weekly digest (falls back to output)
+# digest = 0
 # Job failures and admin alerts
 # alerts = 0
 # Channels Charon reads and makes searchable (Phase 2)
@@ -26,3 +28,17 @@ include = []
 index_code = true          # source files; READMEs, docs and config are always indexed
 max_files_per_repo = 300
 max_file_kb = 100
+
+# PR notifications (Phase 7). Posts to channels.pr_feed, or a channel named #pr-feed.
+[pr_feed]
+enabled = true
+repos = []                 # empty: every synced repo; or e.g. ["gitpilot", "charon"]
+events = ["opened", "ready", "merged", "closed", "reopened", "review"]
+poll_minutes = 5           # used when GitHub webhooks can't reach Charon
+
+# Weekly digest (Phase 8). Posts to channels.digest, else channels.output, else #digest.
+# Covers the previous Monday to Sunday.
+[digest]
+enabled = true
+weekday = "monday"
+hour = 10                  # local time (TIMEZONE in .env)

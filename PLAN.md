@@ -342,3 +342,39 @@ About 6 weeks for one developer. After phases 0–1, phases 2, 3 and 7 can run i
 | D8 | Database | New Neon project (recommended) · new schema in the existing one | Phase 0 |
 | D9 | Digest day, time and channel | Default Monday 10:00 IST, `#charon` | Phase 8 |
 | D10 | Name → member alias table owner | Who maintains it | Phase 5 |
+
+---
+
+## 11. Status (2026-12-19)
+
+All ten phases are built and tested (349 tests; ruff and mypy clean). Running
+locally against a test server; not yet deployed.
+
+| Phase | State |
+|-------|-------|
+| 0 Skeleton | Done |
+| 1 Search core | Done (Gemini embeddings, hybrid search, daily-quota pause) |
+| 2 Discord + privacy | Done |
+| 3 GitHub | Done (org or personal account; facts tables; live data in overviews) |
+| 4 `/ask` | Done (facts, exact lookups, grounded answers, repo overview with banner, Gemini → Groq → OpenRouter) |
+| 5 Meetings | Done (Gemini audio, Groq Whisper fallback, durable jobs) |
+| 6 `/decisions` | Done (#decisions, meetings, `decision` label; superseding) |
+| 7 PR feed | Done (polling now; signed webhooks ready) |
+| 8 `/digest` | Done (weekly post + on demand, activity chart) |
+| 9 Release | Done except the deploy itself: security pass, cooldowns, admin alerts, Dockerfile, runbook |
+
+Decisions taken:
+
+| ID | Outcome |
+|----|---------|
+| D1 | Gemini; Groq and OpenRouter as chat fallbacks (not embeddings) |
+| D2 | Gemini audio with speaker labels; Groq Whisper fallback |
+| D3 | 25 MB default (`UPLOAD_MAX_MB`) |
+| D4 | Audio deleted after transcription |
+| D7 | Chosen per server with `/admin channels add` or `[channels] indexed` |
+| D9 | Monday 10:00 local, configurable in `[digest]` |
+| D10 | `[aliases]` in `config/charon.toml`, kept by server admins |
+
+Still open: **D5** (replace Takoyaki's PR posts or not; each server opts in by having a
+feed channel), **D6** (where to host; see docs/RUNBOOK.md), **D8** (Neon vs the bundled
+Postgres in production).

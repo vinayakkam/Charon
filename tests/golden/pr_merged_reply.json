@@ -1,0 +1,15 @@
+{
+  "author": {
+    "name": "likhith merged a pull request"
+  },
+  "color": 8540383,
+  "description": "Merged into `main` in [charon](https://github.com/v/charon).",
+  "flags": 0,
+  "footer": {
+    "text": "Merged"
+  },
+  "timestamp": "2026-12-19T09:00:00+00:00",
+  "title": "#42 Add hybrid retrieval",
+  "type": "rich",
+  "url": "https://github.com/v/charon/pull/42"
+}

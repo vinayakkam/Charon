@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+config/charon.toml
+*.pem
+.git
+.github
+.venv
+data
+tests
+scripts
+**/__pycache__
+.mypy_cache
+.ruff_cache
+.pytest_cache
+*.md
+!README.md

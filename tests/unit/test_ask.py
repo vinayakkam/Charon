@@ -249,8 +249,28 @@ def test_hit_helper_is_valid() -> None:
     assert replace(hit(1), similarity=None).similarity is None
 
 
-async def test_repo_description_when_nothing_indexed() -> None:
-    repo = FakeRepo(description="A desktop Git manager for Windows and Linux.")
-    outcome = await service(FakeRetriever([]), FakeChat(), FakeFacts(repo)).ask("What is gitpilot?")
-    assert isinstance(outcome, FactAnswer)
-    assert outcome.summary == "A desktop Git manager for Windows and Linux."
+async def test_overview_question_goes_to_overview() -> None:
+    class FakeOverview:
+        def __init__(self) -> None:
+            self.built: list[str] = []
+
+        async def build(self, repo: FakeRepo) -> str:
+            self.built.append(repo.name)
+            return "overview"
+
+    overview = FakeOverview()
+    svc = AskService(
+        retriever=FakeRetriever([]),
+        chat=FakeChat(),  # type: ignore[arg-type]
+        facts=FakeFacts(FakeRepo()),
+        overview=overview,
+    )  # type: ignore[arg-type]
+    assert await svc.ask("tell me about it", repo="gitpilot") == "overview"
+    assert await svc.ask("Explain the upload flow") == "overview"  # nothing indexed: overview
+    assert overview.built == ["gitpilot", "gitpilot"]
+
+
+async def test_fact_question_beats_overview() -> None:
+    facts = FakeFacts(FakeRepo())
+    svc = AskService(retriever=FakeRetriever([]), chat=FakeChat(), facts=facts)  # type: ignore[arg-type]
+    assert isinstance(await svc.ask("What is the tech stack of gitpilot?"), FactAnswer)

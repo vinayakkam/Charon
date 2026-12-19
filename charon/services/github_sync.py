@@ -17,6 +17,7 @@ import asyncio
 import logging
 import time
 from collections import defaultdict
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -125,6 +126,7 @@ class GitHubSync:
         self._config = config
         self._lock = asyncio.Lock()
         self.last_report: SyncReport | None = None
+        self.listeners: list[Callable[[SyncReport], Awaitable[None]]] = []
         self.last_finished_at: datetime | None = None
 
     @property
@@ -146,6 +148,11 @@ class GitHubSync:
                 self.last_report = report
                 self.last_finished_at = datetime.now(UTC)
             log.info("GitHub sync (%s): %s", "full" if full else "incremental", report.summary())
+            for listener in self.listeners:
+                try:
+                    await listener(report)
+                except Exception:
+                    log.exception("GitHub sync listener failed")
             return report
 
     async def _repos_endpoint(self) -> tuple[str, dict[str, Any]]:

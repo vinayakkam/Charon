@@ -12,7 +12,10 @@ from discord.ext import commands
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from charon.bot import embeds
+from charon.bot.alerts import Alerts
 from charon.integrations.llm import FallbackChat
+from charon.integrations.transcribe import FallbackTranscriber
+from charon.jobs.queue import JobQueue, JobWorker
 from charon.services.channels import ChannelStore
 from charon.services.github_sync import GitHubSync
 from charon.services.privacy import PrivacyService
@@ -26,6 +29,10 @@ COGS = (
     "charon.bot.cogs.ask",
     "charon.bot.cogs.indexing",
     "charon.bot.cogs.privacy",
+    "charon.bot.cogs.meetings",
+    "charon.bot.cogs.decisions",
+    "charon.bot.cogs.pr_feed",
+    "charon.bot.cogs.digest",
     "charon.bot.cogs.admin",
 )
 
@@ -63,6 +70,9 @@ class CharonBot(commands.Bot):
         self.search = search
         self.github = github
         self.chat = chat
+        self.jobs = JobWorker(JobQueue(sessions))  # main.py replaces this with the started one
+        self.transcriber: FallbackTranscriber | None = None
+        self.alerts = Alerts(self)
         self.channels = ChannelStore(sessions)
         self.privacy = PrivacyService(sessions)
         self.scheduler = scheduler
@@ -71,6 +81,9 @@ class CharonBot(commands.Bot):
         self.tree.error(self.on_app_command_error)
 
     async def setup_hook(self) -> None:
+        self.jobs.on_any_final_failure = self.alerts.job_failed
+        if self.github is not None:
+            self.github.listeners.append(self.alerts.sync_report)
         # Allowlist and opt-outs are cached in memory before any message arrives.
         await self.channels.load()
         await self.privacy.load()
@@ -122,6 +135,12 @@ class CharonBot(commands.Bot):
         else:
             name = interaction.command.qualified_name if interaction.command else "unknown"
             log.exception("Command /%s failed", name, exc_info=error)
+            original = getattr(error, "original", error)
+            await self.alerts.notify(
+                f"command:{name}",
+                f"/{name} failed",
+                f"{type(original).__name__}: {str(original)[:400]}",
+            )
             embed = embeds.error(
                 "Something went wrong running this command.",
                 "Try again in a minute. If it keeps failing, tell an admin.",

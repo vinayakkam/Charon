@@ -12,6 +12,12 @@ from charon.integrations.llm import (
     OpenRouterChat,
 )
 from charon.integrations.ratelimit import RequestPacer
+from charon.integrations.transcribe import (
+    FallbackTranscriber,
+    GeminiTranscriber,
+    GroqWhisperTranscriber,
+    Transcriber,
+)
 from charon.settings import Settings
 
 
@@ -53,3 +59,31 @@ async def close_chat(chat: FallbackChat | None) -> None:
     for provider in chat.providers:
         if isinstance(provider, OpenAICompatibleChat):
             await provider.aclose()
+
+
+def build_transcriber(settings: Settings) -> FallbackTranscriber | None:
+    """Gemini (speaker labels) first, Groq Whisper as fallback."""
+    transcribers: list[Transcriber] = []
+    if settings.gemini_api_key is not None:
+        transcribers.append(
+            GeminiTranscriber(
+                api_key=settings.gemini_api_key.get_secret_value(),
+                model=settings.gemini_transcribe_model,
+            )
+        )
+    if settings.groq_api_key is not None:
+        transcribers.append(
+            GroqWhisperTranscriber(
+                api_key=settings.groq_api_key.get_secret_value(),
+                model=settings.groq_transcribe_model,
+            )
+        )
+    return FallbackTranscriber(transcribers) if transcribers else None
+
+
+async def close_transcriber(transcriber: FallbackTranscriber | None) -> None:
+    if transcriber is None:
+        return
+    for item in transcriber.transcribers:
+        if isinstance(item, GroqWhisperTranscriber):
+            await item.aclose()

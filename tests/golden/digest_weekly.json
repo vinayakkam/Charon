@@ -1,0 +1,44 @@
+{
+  "author": {
+    "name": "Weekly digest"
+  },
+  "color": 2060267,
+  "description": "- [Hybrid retrieval shipped in charon.](https://g/42)",
+  "fields": [
+    {
+      "inline": false,
+      "name": "Shipped (5)",
+      "value": "- [#42 Add hybrid retrieval](https://g/42) — charon\nand 4 more"
+    },
+    {
+      "inline": false,
+      "name": "In review (1)",
+      "value": "- [#44 Webhook support](https://g/44) — charon"
+    },
+    {
+      "inline": false,
+      "name": "Decisions (1)",
+      "value": "- [Use Neon for production data.](https://d/1)"
+    },
+    {
+      "inline": false,
+      "name": "Meetings (1)",
+      "value": "- [Sprint sync, 2 open actions](https://m/7)"
+    },
+    {
+      "inline": false,
+      "name": "Most active",
+      "value": "- [#project-stack > Auth flow](https://msg/1) — 14 messages"
+    }
+  ],
+  "flags": 0,
+  "footer": {
+    "text": "Week 50, 2026"
+  },
+  "image": {
+    "url": "attachment://digest.png"
+  },
+  "timestamp": "2026-12-19T10:30:00+00:00",
+  "title": "7 – 13 Dec 2026",
+  "type": "rich"
+}

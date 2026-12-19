@@ -1,19 +1,19 @@
 {
   "author": {
-    "name": "Charon · Answer"
+    "name": "Answer"
   },
   "color": 13801762,
-  "description": "Nothing indexed answers this question.",
+  "description": "Nothing indexed answers “Weather in Paris?”.",
   "fields": [
     {
       "inline": false,
       "name": "Try",
-      "value": "• Name the repo, or pick one with the `repo` option."
+      "value": "- Name the repo, or pick one with the `repo` option."
     }
   ],
   "flags": 0,
   "footer": {
-    "text": "asked by V · Weather in Paris?"
+    "text": "Asked by V"
   },
   "timestamp": "2026-12-19T10:30:00+00:00",
   "title": "Not in DevNation's records",

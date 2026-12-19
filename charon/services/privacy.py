@@ -7,7 +7,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from charon.db.models import OptOut, Source
+from charon.db.models import Decision, OptOut, Source
 
 
 class PrivacyService:
@@ -44,6 +44,8 @@ class PrivacyService:
                 delete(Source).where(Source.author_id == uid).returning(Source.id)
             )
             count = len(list(removed))
+            # Their decisions go too (the decision log is part of what was indexed).
+            await session.execute(delete(Decision).where(Decision.author_id == uid))
         self._opted_out.add(uid)
         return count
 

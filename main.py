@@ -29,11 +29,14 @@ from charon.db.session import (
 )
 from charon.integrations.github import GitHubClient
 from charon.integrations.ratelimit import RequestPacer
+from charon.jobs.queue import JobQueue, JobWorker
 from charon.jobs.scheduler import create_scheduler
 from charon.jobs.tasks import register_github_jobs
 from charon.logging_setup import configure_logging
-from charon.services.ai import build_chat, close_chat
+from charon.services.ai import build_chat, build_transcriber, close_chat, close_transcriber
 from charon.services.github_sync import GitHubSync
+from charon.services.pr_feed import JOB_KIND as PR_JOB
+from charon.services.pr_feed import PrFeedService
 from charon.services.search import build_search
 from charon.settings import Settings, SettingsError, load_settings
 
@@ -100,10 +103,26 @@ async def run(settings: Settings) -> int:
                 settings.github_org,
             )
 
+    transcriber = build_transcriber(settings)
+    jobs = JobWorker(JobQueue(sessions))
+
+    async def enqueue_pr(payload: dict[str, object]) -> None:
+        await jobs.queue.enqueue(PR_JOB, payload)
+        jobs.poke()
+
     bot = CharonBot(settings, engine, sessions, scheduler, search, github, chat)
+    bot.jobs = jobs
+    bot.transcriber = transcriber
     api = _ApiServer(
         uvicorn.Config(
-            create_app(engine),
+            create_app(
+                engine,
+                webhook_secret=settings.github_webhook_secret.get_secret_value()
+                if settings.github_webhook_secret
+                else None,
+                enqueue_pr=enqueue_pr,
+                first_delivery=PrFeedService(sessions).first_delivery,
+            ),
             host=settings.http_host,
             port=settings.http_port,
             log_config=None,  # use our logging setup
@@ -118,6 +137,7 @@ async def run(settings: Settings) -> int:
         for sig in (signal.SIGTERM, signal.SIGINT):
             loop.add_signal_handler(sig, stop.set)
 
+    jobs.start()  # handlers are registered by cogs; they wait for the bot to be ready
     bot_task = asyncio.create_task(bot.start(settings.discord_token.get_secret_value()), name="bot")
     api_task = asyncio.create_task(api.serve(), name="api")
     stop_task = asyncio.create_task(stop.wait(), name="stop")
@@ -149,6 +169,7 @@ async def run(settings: Settings) -> int:
     finally:
         log.info("Shutting down")
         stop_task.cancel()
+        await jobs.stop()
         if scheduler.running:
             scheduler.shutdown(wait=False)
         if not bot.is_closed():
@@ -160,6 +181,7 @@ async def run(settings: Settings) -> int:
             await bot_task
         await github_client.aclose()
         await close_chat(chat)
+        await close_transcriber(transcriber)
         await engine.dispose()
         log.info("Stopped")
 

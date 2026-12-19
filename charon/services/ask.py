@@ -20,6 +20,7 @@ from datetime import datetime
 from charon.integrations.llm import ChatRequest, ChatUnavailableError, FallbackChat
 from charon.services.clean import clean_answer
 from charon.services.facts import FactAnswer, FactsService, NeedsRepo, match_intent
+from charon.services.overview import OverviewService, RepoOverview, is_overview_question
 from charon.services.retrieval import Retriever, SearchFilters, SearchHit
 
 log = logging.getLogger(__name__)
@@ -78,7 +79,7 @@ class Unavailable:
     reason: str
 
 
-AskOutcome = FactAnswer | NeedsRepo | ProseAnswer | NotFound | Unavailable
+AskOutcome = FactAnswer | NeedsRepo | ProseAnswer | NotFound | Unavailable | RepoOverview
 
 
 def source_label(hit: SearchHit) -> str:
@@ -122,6 +123,7 @@ class AskService:
         retriever: Retriever | None,
         chat: FallbackChat | None,
         facts: FactsService,
+        overview: OverviewService | None = None,
         min_similarity: float = 0.55,
         max_sentences: int = 3,
         max_chars: int = 600,
@@ -132,6 +134,7 @@ class AskService:
         self._retriever = retriever
         self._chat = chat
         self._facts = facts
+        self._overview = overview
         self.min_similarity = min_similarity
         self._max_sentences = max_sentences
         self._max_chars = max_chars
@@ -148,7 +151,7 @@ class AskService:
         if cached and cached.expires > time.monotonic():
             return cached.outcome
         outcome = await self._answer(question, repo, source)
-        if isinstance(outcome, FactAnswer | ProseAnswer | NotFound):  # don't cache outages
+        if isinstance(outcome, FactAnswer | ProseAnswer | NotFound | RepoOverview):  # not outages
             self._cache[key] = _CacheEntry(outcome, time.monotonic() + self._cache_seconds)
         return outcome
 
@@ -160,6 +163,15 @@ class AskService:
         intent = match_intent(question) if source in (None, "github") else None
         if intent is not None:
             return await self._facts.answer(intent, repo)
+
+        # "Tell me about gitpilot": the full picture, not one search result.
+        if (
+            repo is not None
+            and self._overview is not None
+            and source in (None, "github")
+            and is_overview_question(question, repo.name)
+        ):
+            return await self._overview.build(repo)
 
         if self._retriever is None or self._chat is None:
             return Unavailable("Search isn't set up: GEMINI_API_KEY is missing.")
@@ -177,10 +189,9 @@ class AskService:
 
         evidence = self._gate(exact, hits)
         if not evidence:
-            # A named repo with nothing indexed yet still has its GitHub description.
-            description = repo.description if repo is not None else None
-            if repo is not None and description and not exact_ids:
-                return FactAnswer(title=repo.name, summary=description, url=repo.html_url)
+            # A named repo with nothing indexed that answers: show what's known about it.
+            if repo is not None and self._overview is not None and not exact_ids:
+                return await self._overview.build(repo)
             return NotFound(self._suggestions(repo_option, source, repo is not None))
 
         request = ChatRequest(

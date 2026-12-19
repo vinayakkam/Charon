@@ -1,45 +1,50 @@
 {
   "author": {
-    "name": "Charon · Status"
+    "name": "Status"
   },
   "color": 13801762,
   "fields": [
     {
       "inline": true,
       "name": "Bot",
-      "value": "Uptime 4h 12m\nGateway 42 ms\n2 commands in DevNation"
+      "value": "**Online**\nUp 4h 12m\nGateway 42 ms"
     },
     {
       "inline": true,
       "name": "Database",
-      "value": "🔴 Revision none, expected 0001"
+      "value": "**Out of date**\nAt none, expected 0001"
     },
     {
       "inline": true,
       "name": "Scheduler",
-      "value": "🟢 Running\n0 jobs"
+      "value": "**Running**\n0 jobs"
     },
     {
-      "inline": false,
+      "inline": true,
       "name": "AI",
-      "value": "🔴 Gemini · no key\nChat `gemini-3.8-flash`\nEmbeddings `gemini-embedding-2`\nAnswers via off"
+      "value": "**No key**\nAnswers: off"
     },
     {
-      "inline": false,
+      "inline": true,
       "name": "GitHub",
-      "value": "Off (needs GEMINI_API_KEY)"
+      "value": "**Off**\nNeeds GEMINI_API_KEY"
+    },
+    {
+      "inline": true,
+      "name": "Index",
+      "value": "**0** sources\n**0** chunks"
     },
     {
       "inline": false,
-      "name": "Index",
-      "value": "0 sources · 0 chunks"
+      "name": "Models",
+      "value": "Chat `gemini-3.8-flash`\nEmbeddings `gemini-embedding-2`"
     }
   ],
   "flags": 0,
   "footer": {
-    "text": "v0.1.0 · development"
+    "text": "v0.1.0 · development · DevNation · 2 commands"
   },
   "timestamp": "2026-12-19T10:30:00+00:00",
-  "title": "Degraded",
+  "title": "Needs attention",
   "type": "rich"
 }

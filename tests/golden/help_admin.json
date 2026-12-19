@@ -1,26 +1,26 @@
 {
   "author": {
-    "name": "Charon · Help"
+    "name": "Help"
   },
   "color": 8154354,
-  "description": "Answers come only from DevNation's GitHub, Discord and meetings, with a link to each source.",
+  "description": "Answers come only from DevNation's GitHub, Discord and meetings, and link to where they came from.",
   "fields": [
     {
       "inline": false,
-      "name": "`/help`",
-      "value": "List Charon's commands."
+      "name": "Commands",
+      "value": "`/help`\nList Charon's commands."
     },
     {
       "inline": false,
       "name": "Admin",
-      "value": "`/admin status`: Health of the bot, database, scheduler and AI."
+      "value": "`/admin status`\nHealth of the bot, database, scheduler and AI."
     }
   ],
   "flags": 0,
   "footer": {
-    "text": "2 commands · [optional] arguments"
+    "text": "Arguments in [brackets] are optional"
   },
   "timestamp": "2026-12-19T10:30:00+00:00",
-  "title": "Commands",
+  "title": "What Charon can do",
   "type": "rich"
 }

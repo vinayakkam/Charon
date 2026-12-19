@@ -1,0 +1,53 @@
+{
+  "author": {
+    "name": "Repository"
+  },
+  "color": 3242182,
+  "description": "A desktop Git manager that explains each step.\n\n`git` `tauri` `desktop`",
+  "fields": [
+    {
+      "inline": false,
+      "name": "How it's built",
+      "value": "A Tauri 2 app: React and TypeScript UI over a Rust core."
+    },
+    {
+      "inline": true,
+      "name": "Built with",
+      "value": "Tauri\nReact\nVite\n+29 more packages"
+    },
+    {
+      "inline": true,
+      "name": "Contributors",
+      "value": "[vinayakkam](https://github.com/vinayakkam) — 400 commits\n[pal](https://github.com/pal) — 9 commits\nand 1 other"
+    },
+    {
+      "inline": true,
+      "name": "Open work",
+      "value": "**0** open PRs\n**0** open issues\nRelease [v0.4.0](https://x/releases/v0.4.0), <t:1797676200:D>"
+    },
+    {
+      "inline": false,
+      "name": "Recent commits",
+      "value": "[Add hunk staging](https://x/c) — vinayakkam, <t:1797676200:R>"
+    },
+    {
+      "inline": false,
+      "name": "Read from",
+      "value": "[README.md](https://x/readme) · [src-tauri/Cargo.toml](https://x/cargo)"
+    }
+  ],
+  "flags": 0,
+  "footer": {
+    "text": "MIT · Since Dec 2026 · Summary by Groq · Asked by Vinayak"
+  },
+  "image": {
+    "url": "attachment://banner.png"
+  },
+  "thumbnail": {
+    "url": "https://avatars.githubusercontent.com/u/1"
+  },
+  "timestamp": "2026-12-19T10:30:00+00:00",
+  "title": "vinayakkam/gitpilot",
+  "type": "rich",
+  "url": "https://github.com/vinayakkam/gitpilot"
+}

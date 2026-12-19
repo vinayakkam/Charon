@@ -177,3 +177,137 @@ async def test_org_or_personal_account_endpoint() -> None:
     assert (await org_sync._repos_endpoint())[0] == f"/orgs/{ORG}/repos"
     assert await user_sync._repos_endpoint() == ("/users/solo-dev/repos", {"type": "owner"})
     await client.aclose()
+
+
+# --- overview helpers ------------------------------------------------------------
+
+from charon.services.overview import frameworks, is_overview_question, parse_dependencies  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["tell me about it", "What is gitpilot?", "give me an overview", "describe the project",
+     "gitpilot", "I want full context"],
+)  # fmt: skip
+def test_overview_questions(question: str) -> None:
+    assert is_overview_question(question, "gitpilot")
+
+
+@pytest.mark.parametrize("question", ["How many PRs?", "Who fixed the login bug?"])
+def test_not_overview_questions(question: str) -> None:
+    assert not is_overview_question(question, "gitpilot")
+
+
+def test_parse_package_json_and_frameworks() -> None:
+    deps = parse_dependencies(
+        "package.json",
+        '{"dependencies": {"next": "16", "react": "19", "left-pad": "1"},'
+        ' "devDependencies": {"typescript": "5", "tailwindcss": "4"}}',
+    )
+    labels, others = frameworks(deps)
+    assert labels == ["Next.js", "React", "TypeScript", "Tailwind CSS"]
+    assert others == 1  # left-pad
+
+
+def test_parse_python_manifests() -> None:
+    pyproject = '[project]\ndependencies = ["fastapi>=0.1", "discord.py[voice]>=2"]\n'
+    assert parse_dependencies("pyproject.toml", pyproject) == ["fastapi", "discord.py"]
+    reqs = "pandas==2.0\n# comment\n-r base.txt\nyfinance>=0.2 ; python_version>'3'\n"
+    assert parse_dependencies("requirements.txt", reqs) == ["pandas", "yfinance"]
+    assert parse_dependencies("package.json", "{broken") == []
+
+
+def test_find_manifests_in_subfolders() -> None:
+    from charon.services.overview import find_manifests
+
+    tree = [
+        {"path": "package.json", "type": "blob"},
+        {"path": "src-tauri/Cargo.toml", "type": "blob"},
+        {"path": "apps/web/package.json", "type": "blob"},
+        {"path": "node_modules/x/package.json", "type": "blob"},
+        {"path": "a/b/c/package.json", "type": "blob"},  # too deep
+        {"path": "src-tauri", "type": "tree"},
+    ]
+    assert find_manifests(tree) == ["package.json", "src-tauri/Cargo.toml", "apps/web/package.json"]
+
+
+def test_cargo_dependencies_name_tauri_and_rust_crates() -> None:
+    cargo = (
+        '[dependencies]\ntauri = "2"\nserde = "1"\ngit2 = "0.19"\n'
+        '[build-dependencies]\ntauri-build = "2"\n'
+    )
+    labels, others = frameworks(parse_dependencies("src-tauri/Cargo.toml", cargo))
+    assert labels == ["Tauri", "libgit2"]
+    assert others == 1  # tauri-build
+
+
+class _FakeGitHub:
+    authenticated = True
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    async def get_json(self, path: str, params: dict[str, object] | None = None) -> object:
+        self.calls.append(path)
+        routes: dict[str, object] = {
+            "/repos/o/r": {"stargazers_count": 12, "forks_count": 3, "topics": ["git"],
+                           "license": {"spdx_id": "MIT"}, "owner": {"avatar_url": "https://a"},
+                           "created_at": "2025-01-01T00:00:00Z", "homepage": ""},
+            "/repos/o/r/git/trees/main": {"tree": [{"path": "src-tauri/Cargo.toml",
+                                                     "type": "blob"}]},
+            "/repos/o/r/commits": [{"sha": "b" * 40, "html_url": "https://c",
+                                    "author": {"login": "pal"},
+                                    "commit": {"message": "Fix staging\n\nbody",
+                                               "author": {"date": "2026-12-18T10:00:00Z"}}}],
+            "/repos/o/r/contributors": [{"login": "vinayakkam", "contributions": 400},
+                                        {"login": "dependabot[bot]", "contributions": 5,
+                                         "type": "Bot"},
+                                        {"login": "pal", "contributions": 9}],
+            "/repos/o/r/stats/commit_activity": [{"total": n} for n in range(20)],
+        }  # fmt: skip
+        return routes.get(path)
+
+    async def get_raw(self, owner: str, repo: str, ref: str, path: str) -> str | None:
+        return {
+            "README.md": "# r\nA tool.",
+            "src-tauri/Cargo.toml": '[dependencies]\ntauri="2"\n',
+        }.get(path)
+
+
+async def test_overview_fills_gaps_from_live_github(tmp_path: object) -> None:
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    from charon.services.overview import OverviewService, RepoStats
+
+    service = OverviewService(MagicMock(), chat=None, github=_FakeGitHub())
+
+    async def empty_stats(session: object, repo: object) -> RepoStats:
+        return RepoStats(0, 31, 0, 0, [], 0, None)  # sync hasn't fetched commits yet
+
+    service._db_stats = empty_stats  # type: ignore[method-assign]
+
+    class _Session:
+        async def __aenter__(self) -> object:
+            return object()
+
+        async def __aexit__(self, *exc: object) -> None:
+            return None
+
+    service._sessions = lambda: _Session()  # type: ignore[assignment]
+    repo = SimpleNamespace(id=1, name="r", full_name="o/r", html_url="https://github.com/o/r",
+                           default_branch="main", description="A tool.",
+                           languages={"Rust": 45, "TypeScript": 55}, stars=0, pushed_at=None,
+                           created_at=None)  # fmt: skip
+    overview = await service.build(repo)  # type: ignore[arg-type]
+
+    assert overview.frameworks == ["Tauri"]  # found in src-tauri/
+    assert [c.login for c in overview.stats.contributors] == ["vinayakkam", "pal"]  # no bots
+    assert overview.stats.contributor_total == 2
+    assert overview.stats.commits == 414
+    assert overview.recent_commits[0].title == "Fix staging"
+    assert (overview.stars, overview.license, overview.topics) == (12, "MIT", ["git"])
+    assert len(overview.weekly_commits) == 12
+    assert overview.homepage is None
+    await service.build(repo)  # type: ignore[arg-type]  # second call is cached
+    assert service._github.calls.count("/repos/o/r") == 1  # type: ignore[union-attr]

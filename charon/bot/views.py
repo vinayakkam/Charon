@@ -103,3 +103,12 @@ class ConfirmView(discord.ui.View):
         self.result = False
         await interaction.response.defer()
         self.stop()
+
+
+class LinkButtons(discord.ui.View):
+    """A row of plain link buttons ("Open on GitHub", "README"). No callbacks, no timeout."""
+
+    def __init__(self, links: list[tuple[str, str]]) -> None:
+        super().__init__(timeout=None)
+        for label, url in links[:5]:
+            self.add_item(discord.ui.Button(label=label, url=url, style=discord.ButtonStyle.link))

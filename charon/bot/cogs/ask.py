@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+import io
+import logging
 from typing import TYPE_CHECKING, Literal
 
 import discord
@@ -9,11 +12,15 @@ from discord import app_commands
 from discord.ext import commands
 
 from charon.bot import embeds
+from charon.bot.views import LinkButtons
 from charon.services.ask import AskService, NotFound, ProseAnswer, Unavailable
 from charon.services.facts import FactAnswer, FactsService, NeedsRepo
+from charon.services.overview import OverviewService, RepoOverview
 
 if TYPE_CHECKING:
     from charon.bot.client import CharonBot
+
+log = logging.getLogger(__name__)
 
 
 def _per_member_cooldown(interaction: discord.Interaction) -> app_commands.Cooldown | None:
@@ -31,6 +38,9 @@ class Ask(commands.Cog):
             retriever=bot.search.retriever if bot.search else None,
             chat=bot.chat,
             facts=self.facts,
+            overview=OverviewService(
+                bot.sessions, chat=bot.chat, github=bot.github.client if bot.github else None
+            ),
             min_similarity=settings.ask_min_similarity,
             max_sentences=settings.ask_max_sentences,
             max_chars=settings.ask_max_chars,
@@ -63,6 +73,9 @@ class Ask(commands.Cog):
 
         if isinstance(outcome, ProseAnswer):
             embed = embeds.ask_answer(question, outcome, asker=asker, now=now, icon_url=icon)
+        elif isinstance(outcome, RepoOverview):
+            await self._send_overview(interaction, outcome, asker=asker, icon=icon)
+            return
         elif isinstance(outcome, FactAnswer):
             embed = embeds.ask_facts(question, outcome, asker=asker, now=now, icon_url=icon)
         elif isinstance(outcome, NotFound):
@@ -73,6 +86,42 @@ class Ask(commands.Cog):
             assert isinstance(outcome, Unavailable)
             embed = embeds.error(outcome.reason, "Try again in a few minutes.", now=now)
         await interaction.followup.send(embed=embed)
+
+    async def _send_overview(
+        self,
+        interaction: discord.Interaction,
+        overview: RepoOverview,
+        *,
+        asker: str,
+        icon: str | None,
+    ) -> None:
+        from charon.bot.banner import render_repo_banner  # Pillow only when needed
+
+        try:
+            banner: bytes | None = await asyncio.to_thread(render_repo_banner, overview)
+        except Exception:
+            log.exception("Banner for %s failed; sending the card without it", overview.name)
+            banner = None
+        embed = embeds.repo_overview(
+            overview,
+            asker=asker,
+            now=discord.utils.utcnow(),
+            icon_url=icon,
+            has_banner=banner is not None,
+        )
+        links = [("Open on GitHub", overview.url)]
+        if overview.readme_url:
+            links.append(("README", overview.readme_url))
+        if overview.release:
+            links.append(("Latest release", overview.release.url))
+        if overview.homepage:
+            links.append(("Website", overview.homepage))
+        view = LinkButtons(links)
+        if banner is None:
+            await interaction.followup.send(embed=embed, view=view)
+        else:
+            file = discord.File(io.BytesIO(banner), filename=embeds.BANNER_FILENAME)
+            await interaction.followup.send(embed=embed, view=view, file=file)
 
     @ask.autocomplete("repo")
     async def repo_autocomplete(

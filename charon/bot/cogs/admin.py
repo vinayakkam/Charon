@@ -94,6 +94,7 @@ class Admin(commands.GroupCog, group_name="admin", group_description="Charon adm
         await interaction.followup.send(embed=embed, ephemeral=True)
 
     @app_commands.command(name="reindex", description="Re-read GitHub or Discord now.")
+    @app_commands.checks.cooldown(1, 300.0, key=lambda i: i.guild_id)  # one full sync at a time
     @app_commands.describe(target="What to re-read")
     @app_commands.checks.has_permissions(manage_guild=True)
     async def reindex(

@@ -119,3 +119,27 @@ def test_voice_channel_refused() -> None:
     voice.id = 5
     problem = channel_problem(voice, _settings(), "me")  # type: ignore[arg-type]
     assert problem is not None and "Only text" in problem
+
+
+def test_find_channel_matches_names_with_emoji_or_prefix() -> None:
+    from charon.bot.channels import find_channel
+
+    def channel(name: str, position: int, public: bool = True) -> MagicMock:
+        c = MagicMock(spec=discord.TextChannel)
+        c.name, c.position = name, position
+        c.permissions_for.return_value = MagicMock(view_channel=public)
+        return c
+
+    guild = MagicMock()
+    guild.text_channels = [
+        channel("general", 0),
+        channel("core-decisions", 1, public=False),  # private: never used
+        channel("📌-decisions", 2),
+        channel("dev-pull-requests", 3),
+    ]
+    found = find_channel(guild, "decision")
+    assert found is not None and found.name == "📌-decisions"
+    pr = find_channel(guild, "pr-feed", "pull-request")
+    assert pr is not None and pr.name == "dev-pull-requests"
+    assert find_channel(guild, "digest") is None
+    assert find_channel(None, "digest") is None

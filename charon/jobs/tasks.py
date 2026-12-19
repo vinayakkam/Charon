@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
+from charon.jobs.scheduler import stop_quietly
 from charon.services.github_sync import GitHubSync
 
 GITHUB_INTERVAL_MINUTES = 30
@@ -13,9 +14,11 @@ GITHUB_FULL_HOUR = 3  # 03:00 in the configured timezone, when the server is qui
 
 
 def register_github_jobs(scheduler: AsyncIOScheduler, sync: GitHubSync) -> None:
+    @stop_quietly
     async def incremental() -> None:
         await sync.run(full=False)
 
+    @stop_quietly
     async def full() -> None:
         await sync.run(full=True)
 

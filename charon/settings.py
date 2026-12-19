@@ -27,6 +27,7 @@ class ChannelConfig(BaseModel):
     pr_feed: int | None = None
     decisions: int | None = None
     alerts: int | None = None
+    digest: int | None = None
     indexed: list[int] = Field(default_factory=list)
 
 
@@ -40,9 +41,32 @@ class GitHubConfig(BaseModel):
     max_file_kb: int = Field(default=100, gt=0)
 
 
+class PrFeedConfig(BaseModel):
+    """`[pr_feed]` in config/charon.toml."""
+
+    enabled: bool = True
+    repos: list[str] = Field(default_factory=list)  # empty: every synced repo
+    events: list[str] = Field(
+        default_factory=lambda: ["opened", "ready", "merged", "closed", "reopened", "review"]
+    )
+    poll_minutes: int = Field(default=5, ge=1)
+
+
+class DigestConfig(BaseModel):
+    """`[digest]` in config/charon.toml: when the weekly digest is posted (local time)."""
+
+    enabled: bool = True
+    weekday: Literal[
+        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"
+    ] = "monday"
+    hour: int = Field(default=10, ge=0, le=23)
+
+
 class ServerConfig(BaseModel):
     channels: ChannelConfig = Field(default_factory=ChannelConfig)
     github: GitHubConfig = Field(default_factory=GitHubConfig)
+    pr_feed: PrFeedConfig = Field(default_factory=PrFeedConfig)
+    digest: DigestConfig = Field(default_factory=DigestConfig)
     aliases: dict[str, int] = Field(default_factory=dict)
 
 
@@ -105,6 +129,7 @@ class Settings(BaseSettings):
     # Uploads
     upload_token: SecretStr | None = None
     upload_max_mb: int = Field(default=25, gt=0)
+    upload_dir: Path = PROJECT_ROOT / "data" / "uploads"
 
     # App
     env: Literal["development", "production"] = "development"

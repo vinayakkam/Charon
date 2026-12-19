@@ -1,0 +1,30 @@
+{
+  "author": {
+    "name": "Decisions"
+  },
+  "color": 8154354,
+  "fields": [
+    {
+      "inline": false,
+      "name": "Use Supabase Postgres for production data.",
+      "value": "`#15` `database` — <t:1797229800:D>, [#decisions](https://discord.com/channels/1/2/15), by Khushi"
+    },
+    {
+      "inline": false,
+      "name": "Use Neon Postgres for production data.",
+      "value": "**Superseded** by `#15` on <t:1797229800:D>\n`#12` `database` — <t:1793601000:D>, [#decisions](https://discord.com/channels/1/2/12), by Khushi"
+    },
+    {
+      "inline": false,
+      "name": "Post the digest every Monday at 10:00.",
+      "value": "`#9` — <t:1793601000:D>, [Meeting](https://discord.com/channels/1/2/9), Sprint sync"
+    }
+  ],
+  "flags": 0,
+  "footer": {
+    "text": "3 decisions · 2 in effect · newest first · Asked by Vinayak"
+  },
+  "timestamp": "2026-12-19T10:30:00+00:00",
+  "title": "Decisions about “database”",
+  "type": "rich"
+}

@@ -1,0 +1,35 @@
+{
+  "author": {
+    "name": "Action items"
+  },
+  "color": 13801762,
+  "fields": [
+    {
+      "inline": false,
+      "name": "Overdue",
+      "value": "`#1` Task 1 — due <t:1797229800:D>\nfrom [Sprint sync](https://discord.com/channels/1/2/3)"
+    },
+    {
+      "inline": false,
+      "name": "Due this week",
+      "value": "`#2` Task 2 — due <t:1797575400:D>\nfrom [Sprint sync](https://discord.com/channels/1/2/3)"
+    },
+    {
+      "inline": false,
+      "name": "Later",
+      "value": "`#3` Task 3 — due <t:1799130600:D>\nfrom [Sprint sync](https://discord.com/channels/1/2/3)"
+    },
+    {
+      "inline": false,
+      "name": "No due date",
+      "value": "`#4` Task 4\nfrom [Sprint sync](https://discord.com/channels/1/2/3)"
+    }
+  ],
+  "flags": 0,
+  "footer": {
+    "text": "4 open · 1 overdue"
+  },
+  "timestamp": "2026-12-19T10:30:00+00:00",
+  "title": "Likhith",
+  "type": "rich"
+}

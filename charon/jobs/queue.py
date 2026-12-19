@@ -124,6 +124,8 @@ class JobWorker:
         self._poll = poll_seconds
         self._task: asyncio.Task[None] | None = None
         self._wake = asyncio.Event()
+        # Called for any job that gives up (after its own hook); used for admin alerts.
+        self.on_any_final_failure: Callable[[str, str], Awaitable[None]] | None = None
 
     def register(
         self,
@@ -174,6 +176,11 @@ class JobWorker:
                     await hook(job.payload, message)
                 except Exception:
                     log.exception("Failure hook for job %s raised", job.id)
+            if not retry and self.on_any_final_failure is not None:
+                try:
+                    await self.on_any_final_failure(job.kind, message)
+                except Exception:
+                    log.exception("Final-failure listener for job %s raised", job.id)
         else:
             await self.queue.complete(job.id)
         return True

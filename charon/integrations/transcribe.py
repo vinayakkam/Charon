@@ -122,10 +122,13 @@ class GeminiTranscriber:
 
             response = await self._client.aio.models.generate_content(
                 model=self._model,
-                contents=[
-                    types.Part.from_uri(file_uri=uploaded.uri, mime_type=mime),
-                    TRANSCRIBE_PROMPT,
-                ],
+                contents=types.Content(
+                    role="user",
+                    parts=[
+                        types.Part.from_uri(file_uri=uploaded.uri, mime_type=mime),
+                        types.Part.from_text(text=TRANSCRIBE_PROMPT),
+                    ],
+                ),
                 config=types.GenerateContentConfig(temperature=0, max_output_tokens=30_000),
             )
         except errors.APIError as exc:

@@ -1,0 +1,39 @@
+{
+  "author": {
+    "icon_url": "https://a/k",
+    "name": "khushi-dn opened a pull request",
+    "url": "https://github.com/khushi-dn"
+  },
+  "color": 2991182,
+  "description": "Summary Adds hybrid retrieval with RRF. tests",
+  "fields": [
+    {
+      "inline": true,
+      "name": "Repository",
+      "value": "[charon](https://github.com/v/charon)"
+    },
+    {
+      "inline": true,
+      "name": "Branch",
+      "value": "`feat/retrieval` → `main`"
+    },
+    {
+      "inline": true,
+      "name": "Changes",
+      "value": "+412 −88\n9 files"
+    },
+    {
+      "inline": false,
+      "name": "Reviewers",
+      "value": "likhith"
+    }
+  ],
+  "flags": 0,
+  "footer": {
+    "text": "Opened · v/charon"
+  },
+  "timestamp": "2026-12-18T10:00:00+00:00",
+  "title": "#42 Add hybrid retrieval",
+  "type": "rich",
+  "url": "https://github.com/v/charon/pull/42"
+}

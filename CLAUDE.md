@@ -2,7 +2,9 @@
 
 Charon is DevNation's Discord bot. It answers questions from GitHub, Discord and meeting
 transcripts; tracks decisions and action items; posts PR updates and a weekly digest.
-**Read `PLAN.md` first** — it is the spec (commands, embed designs, phases, open decisions).
+**Read `PLAN.md` first** — it is the spec (commands, embed designs, phases, open decisions);
+§11 has the current status. Operations (deploy, webhooks, backups, quotas): `docs/RUNBOOK.md`.
+Card design rules live at the top of `charon/bot/embeds.py`; follow them for any new embed.
 
 ## Ground rules
 - **New Python codebase.** Do not copy, port or import code from the old TypeScript repo

@@ -30,3 +30,12 @@ jobs:
       - run: uv run mypy
       - run: uv run alembic upgrade head
       - run: uv run pytest
+
+  image:
+    # Builds the production image and imports everything in it, so a dependency that
+    # only exists in the dev environment fails here instead of on deploy.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t charon:ci .
+      - run: docker run --rm charon:ci python -c "import main; import charon.bot.banner"

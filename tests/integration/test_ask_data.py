@@ -61,7 +61,9 @@ async def test_resolve_repo_from_option_or_question(
     facts = FactsService(sessions)
     assert (await facts.resolve_repo("anything", "charon")) is not None
     found = await facts.resolve_repo("how many PRs does Charon have?", None)
-    assert found is not None and found.full_name == FULL
+    # Matched by name, case-insensitively. (A real "Charon" repo may also exist in the
+    # database alongside this fixture; either is a correct match for the name.)
+    assert found is not None and found.name.lower() == "charon"
     assert await facts.resolve_repo("how many PRs does charonx have?", None) is None
 
 
