@@ -20,6 +20,13 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_TOML = PROJECT_ROOT / "config" / "charon.toml"
 
 
+PROVIDERS = ("gemini", "groq", "openrouter")
+
+
+def _provider_list(value: str) -> list[str]:
+    return [p.strip().lower() for p in value.split(",") if p.strip()]
+
+
 class ChannelConfig(BaseModel):
     """Channel IDs from `config/charon.toml`. All optional until the phase that uses them."""
 
@@ -89,12 +96,23 @@ class Settings(BaseSettings):
     gemini_thinking_level: str = "low"
     gemini_transcribe_model: str = "gemini-3.8-flash"
     gemini_embedding_model: str = "gemini-embedding-2"
+    # Who turns text into search vectors. Changing it (or the model) needs a re-index:
+    #   uv run python -m scripts.switch_embeddings
+    embedding_provider: Literal["gemini", "cloudflare"] = "gemini"
+    cloudflare_account_id: str | None = None
+    cloudflare_api_token: SecretStr | None = None
+    cloudflare_embedding_model: str = "@cf/google/embeddinggemma-2"
     embedding_dimensions: int = Field(default=768, gt=0)
     ai_temperature: float = Field(default=0.2, ge=0, le=2)
     ai_timeout_seconds: int = Field(default=30, gt=0)
     ai_max_retries: int = Field(default=5, ge=0)
     ai_requests_per_minute: int = Field(default=10, gt=0)
     embed_batch_size: int = Field(default=50, gt=0)
+
+    # Which chat providers each kind of work uses, in order (comma-separated).
+    # Gemini is kept for meetings so its quota goes to transcripts and summaries.
+    chat_providers: str = "groq,openrouter"
+    meeting_chat_providers: str = "gemini,groq,openrouter"
 
     # Fallback for chat (answers, summaries) and, later, transcription.
     # Not for embeddings: stored vectors only match the model that made them.
@@ -160,6 +178,7 @@ class Settings(BaseSettings):
         "gemini_api_key",
         "groq_api_key",
         "openrouter_api_key",
+        "cloudflare_api_token",
         "github_token",
         "github_webhook_secret",
         "upload_token",
@@ -169,6 +188,34 @@ class Settings(BaseSettings):
     def _blank_is_none(cls, value: object) -> object:
         # `.env` lines like `GEMINI_API_KEY=` mean "not set", not "empty secret".
         return None if value == "" else value
+
+    @property
+    def embedding_model_id(self) -> str:
+        """Provider + model + size: vectors are only comparable when all three match."""
+        model = (
+            self.cloudflare_embedding_model
+            if self.embedding_provider == "cloudflare"
+            else self.gemini_embedding_model
+        )
+        return f"{self.embedding_provider}:{model}:{self.embedding_dimensions}"
+
+    @property
+    def chat_chain(self) -> list[str]:
+        return _provider_list(self.chat_providers)
+
+    @property
+    def meeting_chat_chain(self) -> list[str]:
+        return _provider_list(self.meeting_chat_providers)
+
+    @field_validator("chat_providers", "meeting_chat_providers")
+    @classmethod
+    def _known_providers(cls, value: str) -> str:
+        unknown = [p for p in _provider_list(value) if p not in PROVIDERS]
+        if unknown:
+            raise ValueError(
+                f"unknown provider(s) {', '.join(unknown)}; use {', '.join(PROVIDERS)}"
+            )
+        return value
 
     @property
     def tz(self) -> ZoneInfo:

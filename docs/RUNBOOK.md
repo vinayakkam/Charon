@@ -21,7 +21,8 @@ Run exactly **one** Charon per Discord bot token. Two would answer every command
 | Setting (`.env`) | Where it comes from | Needed for |
 |------------------|---------------------|------------|
 | `DISCORD_TOKEN`, `DISCORD_GUILD_ID` | Discord Developer Portal → Bot; server ID | Everything |
-| `GEMINI_API_KEY` | Google AI Studio | Search, answers, transcription |
+| `GEMINI_API_KEY` | Google AI Studio | Meetings: transcripts and summaries |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Cloudflare dashboard → AI → Workers AI → REST API | Search embeddings (`EMBEDDING_PROVIDER=cloudflare`) |
 | `GROQ_API_KEY`, `OPENROUTER_API_KEY` | console.groq.com, openrouter.ai | Fallbacks when Gemini is busy (optional) |
 | `GITHUB_TOKEN` | GitHub → Settings → Developer settings → Fine-grained token, *Public repositories (read-only)* | 5,000 GitHub requests/hour instead of 60 |
 | `GITHUB_ORG` | Organisation or personal account to index | GitHub features |
@@ -108,13 +109,15 @@ never indexed.
 
 ## 6. Quotas and limits
 
-- **Gemini free tier**: the daily embedding allowance is small. The first full index of
-  many repos takes several days; Charon pauses at the limit, resumes after the reset at
-  midnight Pacific (13:30 IST) and never loses its place. To index faster, set
-  `index_code = false` under `[github]` (READMEs, docs and config only) or use a paid tier.
-  `/admin status` shows when embeddings resume.
-- While embeddings are paused, `/ask` uses keyword search, and answers, summaries and
-  overviews still work through the chat fallbacks.
+- **Who does what**: search embeddings come from Cloudflare Workers AI (EmbeddingGemma 2,
+  free daily allowance of 10,000 neurons, about 65 million tokens; resets 00:00 UTC).
+  Answers, overviews, decisions and digest highlights use `CHAT_PROVIDERS` (Groq, then
+  OpenRouter). Meetings use `MEETING_CHAT_PROVIDERS` (Gemini first) and Gemini audio.
+- **Changing the embedding model** (provider, model or size) needs a re-index; Charon
+  refuses to start on a mismatch. Stop Charon, change `.env`, then run
+  `uv run python -m scripts.switch_embeddings --yes` and start it again.
+- If embeddings ever pause, `/ask` uses keyword search and `/admin status` shows when
+  they resume; answers, summaries and overviews keep working.
 - **GitHub**: with a token, 5,000 requests/hour; unchanged data is served from cache and
   doesn't count.
 - **Per-member cooldowns**: `/ask` 5/min, `/decisions` 5/min, `/digest` 2/min,

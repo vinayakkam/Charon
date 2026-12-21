@@ -33,6 +33,7 @@ from charon.jobs.queue import JobQueue, JobWorker
 from charon.jobs.scheduler import create_scheduler
 from charon.jobs.tasks import register_github_jobs
 from charon.logging_setup import configure_logging
+from charon.services import embedding_guard
 from charon.services.ai import build_chat, build_transcriber, close_chat, close_transcriber
 from charon.services.github_sync import GitHubSync
 from charon.services.pr_feed import JOB_KIND as PR_JOB
@@ -68,6 +69,13 @@ async def run(settings: Settings) -> int:
         await engine.dispose()
         return 1
     log.info("Database ready at revision %s", revision)
+    try:
+        embedding_model = await embedding_guard.check(create_sessionmaker(engine), settings)
+    except embedding_guard.EmbeddingMismatchError as exc:
+        log.error("%s", exc)
+        await engine.dispose()
+        return 1
+    log.info("Search index model: %s", embedding_model)
 
     scheduler = create_scheduler(settings.tz)
     scheduler.start()
@@ -77,10 +85,13 @@ async def run(settings: Settings) -> int:
     pacer = RequestPacer(settings.ai_requests_per_minute)
     search = build_search(settings, sessions, pacer=pacer)
     chat = build_chat(settings, pacer)
+    meeting_chat = build_chat(settings, pacer, settings.meeting_chat_chain)
     if chat is None:
-        log.warning("No chat provider key set; answers and summaries are off")
+        log.warning("No chat provider key set for CHAT_PROVIDERS; answers and summaries are off")
     else:
-        log.info("Chat providers: %s", chat.chain)
+        log.info(
+            "Answers: %s · Meetings: %s", chat.chain, meeting_chat.chain if meeting_chat else "off"
+        )
     if search is None:
         log.warning("GEMINI_API_KEY is not set; search features are off")
 
@@ -113,6 +124,7 @@ async def run(settings: Settings) -> int:
     bot = CharonBot(settings, engine, sessions, scheduler, search, github, chat)
     bot.jobs = jobs
     bot.transcriber = transcriber
+    bot.meeting_chat = meeting_chat
     api = _ApiServer(
         uvicorn.Config(
             create_app(
@@ -181,6 +193,7 @@ async def run(settings: Settings) -> int:
             await bot_task
         await github_client.aclose()
         await close_chat(chat)
+        await close_chat(meeting_chat)
         await close_transcriber(transcriber)
         await engine.dispose()
         log.info("Stopped")

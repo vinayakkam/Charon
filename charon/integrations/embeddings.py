@@ -204,3 +204,140 @@ class GeminiEmbeddings:
     async def embed_query(self, question: str) -> list[float]:
         [vector] = await self._embed_batch([query_prompt(question)])
         return vector
+
+
+# --- Cloudflare Workers AI ------------------------------------------------------------
+
+CLOUDFLARE_URL = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{model}"
+
+
+def next_utc_midnight(now: datetime) -> datetime:
+    """Workers AI's daily free allowance resets at 00:00 UTC."""
+    return datetime.combine(now.astimezone(UTC).date() + timedelta(days=1), time(0, 1), UTC)
+
+
+def _vectors_from(result: object) -> list[list[float]]:
+    """Workers AI returns `{"data": [[...], ...]}` (BGE) or `{"data": [{"embedding": [...]}]}`
+    (EmbeddingGemma); accept both."""
+    data = result.get("data") if isinstance(result, dict) else None
+    vectors: list[list[float]] = []
+    for item in data if isinstance(data, list) else []:
+        values = item.get("embedding") if isinstance(item, dict) else item
+        if isinstance(values, list):
+            vectors.append([float(v) for v in values])
+    return vectors
+
+
+class CloudflareEmbeddings:
+    """Embeddings from Cloudflare Workers AI's REST API (EmbeddingGemma 2 by default).
+
+    The free plan includes a daily allowance that covers far more than Charon needs; if it
+    does run out, calls pause until it resets at midnight UTC.
+    """
+
+    def __init__(
+        self,
+        *,
+        account_id: str,
+        api_token: str,
+        model: str,
+        dimensions: int,
+        batch_size: int,
+        max_retries: int,
+        timeout_seconds: int,
+        transport: httpx.AsyncBaseTransport | None = None,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        self._url = CLOUDFLARE_URL.format(account=account_id, model=model)
+        self._http = httpx.AsyncClient(
+            headers={"Authorization": f"Bearer {api_token}"},
+            timeout=timeout_seconds,
+            transport=transport,
+        )
+        self._model = model
+        self._dimensions = dimensions
+        self._batch_size = batch_size
+        self._max_retries = max_retries
+        self._clock = clock
+        self.paused_until: datetime | None = None
+
+    @property
+    def dimensions(self) -> int:
+        return self._dimensions
+
+    async def aclose(self) -> None:
+        await self._http.aclose()
+
+    async def _embed_batch(self, prompts: Sequence[str]) -> list[list[float]]:
+        if self.paused_until is not None:
+            if self._clock() < self.paused_until:
+                raise EmbeddingQuotaExhaustedError(self.paused_until)
+            self.paused_until = None
+
+        body: dict[str, object] = {"input": list(prompts)}
+        if "embeddinggemma" in self._model:
+            body["dimensions"] = self._dimensions
+
+        async def call() -> httpx.Response:
+            response = await self._http.post(self._url, json=body)
+            if response.status_code == 429 or response.status_code >= 500:
+                response.raise_for_status()  # retried below
+            return response
+
+        def retryable(exc: BaseException) -> bool:
+            if isinstance(exc, httpx.HTTPStatusError):
+                code = exc.response.status_code
+                return code >= 500 or (code == 429 and not _daily_limit(exc.response))
+            return isinstance(exc, httpx.TransportError | httpx.TimeoutException)
+
+        try:
+            response = await with_retries(
+                call, is_retryable=retryable, max_retries=self._max_retries
+            )
+        except httpx.HTTPStatusError as exc:
+            if _daily_limit(exc.response):
+                self.paused_until = next_utc_midnight(self._clock())
+                log.warning(
+                    "Cloudflare daily allowance used up; pausing until %s", self.paused_until
+                )
+                raise EmbeddingQuotaExhaustedError(self.paused_until) from exc
+            raise EmbeddingError(
+                f"Cloudflare embeddings failed: {exc.response.status_code}"
+            ) from exc
+        except (httpx.TransportError, httpx.TimeoutException) as exc:
+            raise EmbeddingError(f"Cloudflare unreachable: {type(exc).__name__}") from exc
+
+        if response.status_code != 200:
+            raise EmbeddingError(f"Cloudflare embeddings failed: {response.status_code}")
+        payload = response.json()
+        if not payload.get("success", True):
+            raise EmbeddingError(f"Cloudflare embeddings failed: {payload.get('errors')}")
+        vectors = _vectors_from(payload.get("result", payload))
+        if len(vectors) != len(prompts):
+            raise EmbeddingError(f"Asked for {len(prompts)} embeddings, got {len(vectors)}")
+        for vector in vectors:
+            if len(vector) != self._dimensions:
+                raise EmbeddingError(
+                    f"Expected {self._dimensions}-dim vectors, got {len(vector)}. "
+                    "EMBEDDING_DIMENSIONS must match the database column."
+                )
+        return vectors
+
+    async def embed_documents(self, documents: Sequence[DocumentText]) -> list[list[float]]:
+        prompts = [document_prompt(d) for d in documents]
+        vectors: list[list[float]] = []
+        for start in range(0, len(prompts), self._batch_size):
+            vectors.extend(await self._embed_batch(prompts[start : start + self._batch_size]))
+        return vectors
+
+    async def embed_query(self, question: str) -> list[float]:
+        [vector] = await self._embed_batch([query_prompt(question)])
+        return vector
+
+
+def _daily_limit(response: httpx.Response) -> bool:
+    """A 429 that means the day's free allowance is gone (not a per-minute limit)."""
+    if response.status_code != 429:
+        return False
+    text = response.text.lower()
+    return any(word in text for word in ("daily", "neuron", "allocation", "quota"))

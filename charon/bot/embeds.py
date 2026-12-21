@@ -282,7 +282,7 @@ def status(report: StatusReport, *, now: datetime, icon_url: str | None = None) 
         ai_state = f"**Embeddings paused**\nResumes {timestamp(report.ai_paused_until)}"
     else:
         ai_state = "**Ready**"
-    ai_value = f"{ai_state}\nAnswers: {report.ai_chat_chain}"
+    ai_value = f"{ai_state}\nAnswers: {report.ai_chat_chain}\nMeetings: {report.ai_meeting_chain}"
     if report.ai_fallbacks:
         ai_value += f"\n{_plural(report.ai_fallbacks, 'fallback answer')}"
     embed.add_field(name="AI", value=ai_value, inline=True)

@@ -67,6 +67,7 @@ class Admin(commands.GroupCog, group_name="admin", group_description="Charon adm
             ),
             ai_chat_chain=self.bot.chat.chain if self.bot.chat else "off",
             ai_fallbacks=self.bot.chat.stats.fallbacks if self.bot.chat else 0,
+            ai_meeting_chain=self.bot.meeting_chat.chain if self.bot.meeting_chat else "off",
             index_sources=sources,
             index_chunks=chunks,
             github_auth=(

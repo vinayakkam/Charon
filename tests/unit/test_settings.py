@@ -74,5 +74,17 @@ def test_chat_chain_follows_keys() -> None:
     assert build_chat(make(), pacer) is None
     only_groq = build_chat(make(groq_api_key="g"), pacer)
     assert only_groq is not None and [p.name for p in only_groq.providers] == ["groq"]
-    full = build_chat(make(gemini_api_key="a", groq_api_key="g", openrouter_api_key="o"), pacer)
-    assert full is not None and [p.name for p in full.providers] == ["gemini", "groq", "openrouter"]
+    keys = make(gemini_api_key="a", groq_api_key="g", openrouter_api_key="o")
+    general = build_chat(keys, pacer)
+    assert general is not None and [p.name for p in general.providers] == ["groq", "openrouter"]
+    meetings = build_chat(keys, pacer, keys.meeting_chat_chain)
+    assert meetings is not None
+    assert [p.name for p in meetings.providers] == ["gemini", "groq", "openrouter"]
+
+
+def test_provider_order_is_configurable_and_validated() -> None:
+    settings = make(chat_providers="openrouter, Groq", meeting_chat_providers="gemini")
+    assert settings.chat_chain == ["openrouter", "groq"]
+    assert settings.meeting_chat_chain == ["gemini"]
+    with pytest.raises(ValidationError, match="unknown provider"):
+        make(chat_providers="groq,claude")

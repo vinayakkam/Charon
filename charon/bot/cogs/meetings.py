@@ -36,7 +36,7 @@ class Meetings(commands.GroupCog, group_name="meeting", group_description="Meeti
         self.bot = bot
         self.service = MeetingService(
             bot.sessions,
-            chat=bot.chat,
+            chat=bot.meeting_chat or bot.chat,
             transcriber=bot.transcriber,
             indexer=bot.search.indexer if bot.search else None,
             upload_dir=bot.settings.upload_dir,
@@ -45,6 +45,16 @@ class Meetings(commands.GroupCog, group_name="meeting", group_description="Meeti
 
     async def cog_load(self) -> None:
         self.bot.jobs.register(JOB_KIND, self._run_job, on_final_failure=self._job_failed)
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        try:
+            indexed = await self.service.index_missing_transcripts()
+        except Exception:
+            log.exception("Re-indexing meeting transcripts failed; next start retries")
+            return
+        if indexed:
+            log.info("Re-indexed %d meeting transcripts", indexed)
 
     # --- helpers ----------------------------------------------------------------
 

@@ -347,7 +347,7 @@ About 6 weeks for one developer. After phases 0–1, phases 2, 3 and 7 can run i
 
 ## 11. Status (2026-12-19)
 
-All ten phases are built and tested (349 tests; ruff and mypy clean). Running
+All ten phases are built and tested (ruff and mypy clean). Running
 locally against a test server; not yet deployed.
 
 | Phase | State |
@@ -367,7 +367,7 @@ Decisions taken:
 
 | ID | Outcome |
 |----|---------|
-| D1 | Gemini; Groq and OpenRouter as chat fallbacks (not embeddings) |
+| D1 | Search embeddings: Cloudflare Workers AI (EmbeddingGemma 2, free). Chat: Groq → OpenRouter; meetings: Gemini → Groq → OpenRouter |
 | D2 | Gemini audio with speaker labels; Groq Whisper fallback |
 | D3 | 25 MB default (`UPLOAD_MAX_MB`) |
 | D4 | Audio deleted after transcription |

@@ -72,6 +72,7 @@ class CharonBot(commands.Bot):
         self.chat = chat
         self.jobs = JobWorker(JobQueue(sessions))  # main.py replaces this with the started one
         self.transcriber: FallbackTranscriber | None = None
+        self.meeting_chat: FallbackChat | None = None  # main.py sets the meetings chain
         self.alerts = Alerts(self)
         self.channels = ChannelStore(sessions)
         self.privacy = PrivacyService(sessions)

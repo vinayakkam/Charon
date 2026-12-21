@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import desc, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from charon.db.models import ActionItem, Meeting
+from charon.db.models import ActionItem, Meeting, Source
 from charon.integrations.llm import ChatRequest, ChatUnavailableError, FallbackChat
 from charon.integrations.transcribe import FallbackTranscriber, clean_text_transcript
 from charon.services.clean import banned_phrases, clean_answer
@@ -332,6 +332,33 @@ class MeetingService:
                 )
             ]
         )
+
+    async def index_missing_transcripts(self) -> int:
+        """Re-index posted meetings whose transcript isn't searchable (e.g. after the
+        embedding model changed). Returns how many were indexed."""
+        if self._indexer is None:
+            return 0
+        async with self._sessions() as session:
+            indexed = set(
+                await session.scalars(
+                    select(Source.external_id).where(Source.kind == "meeting_transcript")
+                )
+            )
+            meetings = (
+                await session.scalars(
+                    select(Meeting).where(
+                        Meeting.transcript.is_not(None), Meeting.posted_message_id.is_not(None)
+                    )
+                )
+            ).all()
+        missing = [m for m in meetings if f"meeting:{m.id}" not in indexed]
+        for meeting in missing:
+            url = (
+                f"https://discord.com/channels/{meeting.guild_id}/"
+                f"{meeting.posted_channel_id}/{meeting.posted_message_id}"
+            )
+            await self.index_transcript(meeting, url)
+        return len(missing)
 
     # --- queries -----------------------------------------------------------------
 

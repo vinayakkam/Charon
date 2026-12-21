@@ -28,6 +28,7 @@ class StatusReport:
     ai_paused_until: datetime | None = None
     ai_chat_chain: str = "off"  # e.g. "Gemini → Groq"
     ai_fallbacks: int = 0
+    ai_meeting_chain: str = "off"
     index_sources: int = 0
     index_chunks: int = 0
     github_auth: str = "off"  # token | anonymous | off
